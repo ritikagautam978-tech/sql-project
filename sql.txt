@@ -1,0 +1,175 @@
+-- =====================================
+-- Movie Recommendation System (MySQL)
+-- =====================================
+CREATE DATABASE movie_recommendation_db;
+USE movie_recommendation_db;
+
+CREATE TABLE users (
+    user_id INT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO users (username) VALUES
+('johndoe'),
+('alice'),
+('bob'),
+('charlie'),
+('emma');
+
+CREATE TABLE movies (
+    movie_id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(100) NOT NULL,
+    release_year INT,
+    genre VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO movies (title, release_year, genre) VALUES
+('Inception', 2010, 'Sci-Fi'),
+('The Dark Knight', 2008, 'Action'),
+('Interstellar', 2014, 'Sci-Fi'),
+('Avengers: Endgame', 2019, 'Action'),
+('Titanic', 1997, 'Romance'),
+('The Godfather', 1972, 'Crime'),
+('Joker', 2019, 'Drama'),
+('The Matrix', 1999, 'Sci-Fi'),
+('Forrest Gump', 1994, 'Drama'),
+('Gladiator', 2000, 'Action');
+
+CREATE TABLE ratings (
+    rating_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT,
+    movie_id INT,
+    rating DECIMAL(2,1) CHECK (rating BETWEEN 0 AND 5),
+    rating_date DATE DEFAULT CURRENT_DATE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+    FOREIGN KEY (movie_id) REFERENCES movies(movie_id)
+);
+
+INSERT INTO ratings (user_id, movie_id, rating) VALUES
+(1, 1, 4.5),
+(1, 2, 5.0),
+(1, 3, 4.8),
+(2, 1, 4.0),
+(2, 4, 4.7),
+(2, 5, 3.9),
+(3, 2, 4.6),
+(3, 6, 5.0),
+(3, 7, 4.2),
+(4, 8, 4.8),
+(4, 3, 4.6),
+(4, 9, 4.1),
+(5, 10, 4.9),
+(5, 4, 4.5),
+(5, 6, 5.0);
+
+SELECT * FROM users;
+SELECT * FROM movies;
+SELECT * FROM ratings;
+
+-- 1. Get all movies
+SELECT * 
+FROM movies;
+
+-- Insight: Displays complete movie catalog
+
+
+-- 2. Get all usernames
+SELECT username 
+FROM users;
+
+-- Insight: Shows total registered users
+
+
+-- 3. Find title and release year of movie with ID = 105
+SELECT title, release_year
+FROM movies
+WHERE movie_id = 105;
+
+-- Insight: Direct movie lookup
+
+
+-- 4. Find average rating across all movies
+SELECT ROUND(AVG(rating), 2) AS average_rating
+FROM ratings;
+
+-- Insight: Overall user satisfaction benchmark
+
+
+-- 5. Count how many ratings user 1 has made
+SELECT COUNT(*) AS total_ratings
+FROM ratings
+WHERE user_id = 1;
+
+-- Insight: Measures user engagement
+
+
+-- 6. Find all ratings given by user 'johndoe'
+SELECT m.title, r.rating
+FROM ratings r
+JOIN users u ON r.user_id = u.user_id
+JOIN movies m ON r.movie_id = m.movie_id
+WHERE u.username = 'johndoe';
+
+-- Insight: Builds detailed user preference profile
+
+
+-- 7. Most popular movies (by number of ratings)
+SELECT m.title, COUNT(r.rating) AS rating_count
+FROM movies m
+JOIN ratings r ON m.movie_id = r.movie_id
+GROUP BY m.title
+ORDER BY rating_count DESC
+LIMIT 10;
+
+-- Insight: Identifies highly engaging movies
+
+
+-- 8. Highest rated movies (min 50 ratings)
+SELECT m.title,
+       ROUND(AVG(r.rating), 2) AS avg_rating,
+       COUNT(r.rating) AS total_ratings
+FROM movies m
+JOIN ratings r ON m.movie_id = r.movie_id
+GROUP BY m.title
+HAVING COUNT(r.rating) >= 50
+ORDER BY avg_rating DESC;
+
+-- Insight: Best-quality movies with strong audience reach
+
+
+-- 9. Content-Based Recommendation
+-- Recommend movies from same genre rated highly by user
+SELECT DISTINCT m2.title
+FROM ratings r
+JOIN movies m1 ON r.movie_id = m1.movie_id
+JOIN movies m2 ON m1.genre = m2.genre
+WHERE r.user_id = 1
+  AND r.rating >= 4
+  AND m2.movie_id NOT IN (
+      SELECT movie_id FROM ratings WHERE user_id = 1
+  );
+
+-- Insight: Genre-based personalized recommendations
+
+
+-- 10. Collaborative Filtering (SQL Approximation)
+-- Find movies liked by similar users
+SELECT m.title, COUNT(*) AS recommendation_score
+FROM ratings r1
+JOIN ratings r2 
+  ON r1.movie_id = r2.movie_id
+ AND r1.user_id <> r2.user_id
+JOIN movies m ON r2.movie_id = m.movie_id
+WHERE r1.user_id = 1
+  AND r1.rating >= 4
+  AND r2.rating >= 4
+  AND r2.movie_id NOT IN (
+      SELECT movie_id FROM ratings WHERE user_id = 1
+  )
+GROUP BY m.title
+ORDER BY recommendation_score DESC
+LIMIT 10;
+
+-- Insight: Collaborative filtering using similar user behavior
